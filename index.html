@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Renewal Token Printer — Ritwik Office</title>
+  <style>
+    /* ── Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:   #111;
+      --bg:    #f0f0f0;
+      --white: #fff;
+      --panel: #fff;
+      --muted: #666;
+      --border:#d0d0d0;
+      --blue:  #1a3a6e;
+      --accent:#2563eb;
+      --ok:    #16a34a;
+      --err:   #dc2626;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────────── */
+    .site-header {
+      background: var(--blue);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .site-header img { height: 42px; filter: invert(1) brightness(2); }
+    .site-header h1  { font-size: 1.1rem; font-weight: 700; letter-spacing: .3px; }
+    .site-header p   { font-size: .78rem; opacity: .65; margin-top: 2px; }
+
+    /* ── Layout ───────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+    }
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ── Panel ────────────────────────────────────────── */
+    .panel {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 22px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    }
+    .panel__title {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Form ─────────────────────────────────────────── */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 4px;
+    }
+    .field label .req { color: var(--err); margin-left: 2px; }
+
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: .97rem;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color .15s;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .field input.invalid {
+      border-color: var(--err);
+    }
+    .field-hint {
+      font-size: .72rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .field-hint.err {
+      color: var(--err);
+      display: none;
+    }
+    .field-hint.err.show { display: block; }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ── Buttons ──────────────────────────────────────── */
+    .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+
+    .btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 7px;
+      font-size: .9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .15s, opacity .15s;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn--primary {
+      flex: 1;
+      background: var(--blue);
+      color: #fff;
+    }
+    .btn--primary:hover:not(:disabled) { background: #0f2654; }
+
+    .btn--secondary {
+      background: var(--white);
+      color: var(--blue);
+      border: 1.5px solid var(--border);
+      font-size: .78rem;
+    }
+    .btn--secondary:hover:not(:disabled) { border-color: var(--blue); }
+
+    .btn--ghost {
+      background: none;
+      color: var(--muted);
+      border: none;
+      font-size: .72rem;
+      padding: 4px 6px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .btn--ghost:hover { color: var(--err); }
+
+    /* ── Status bar ───────────────────────────────────── */
+    .status {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: .82rem;
+      display: none;
+    }
+    .status.info    { background: #eff6ff; color: #1d4ed8; display: block; }
+    .status.ok      { background: #f0fdf4; color: var(--ok); display: block; }
+    .status.error   { background: #fef2f2; color: var(--err); display: block; }
+
+    .setup-note {
+      font-size: .72rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+    .setup-note strong { color: var(--ink); }
+
+    .printer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .printer-name {
+      font-size: .78rem;
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    /* ── Token Preview ────────────────────────────────── */
+    .preview-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* 3-inch thermal paper: 76.2 mm → 288 px at 96 dpi */
+    .token {
+      width: 288px;
+      background: #fff;
+      border: 1px solid #bbb;
+      padding: 16px 12px 12px;
+      font-family: Arial, Helvetica, sans-serif;
+      box-shadow: 0 4px 18px rgba(0,0,0,.12);
+      color: #000;
+    }
+
+    .tk-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-bottom: 1.5px solid #000;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .tk-header img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .tk-header .office {
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      font-family: 'Times New Roman', Times, serif;
+      white-space: nowrap;
+    }
+
+    .tk-title {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-decoration: underline;
+      margin-bottom: 10px;
+    }
+
+    .tk-number {
+      text-align: center;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: .95rem;
+      letter-spacing: 1.5px;
+      margin-bottom: 4px;
+    }
+    .tk-name {
+      text-align: center;
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1px;
+    }
+    .tk-type {
+      text-align: center;
+      font-size: .95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .tk-sep {
+      text-align: center;
+      color: #888;
+      font-size: .8rem;
+      letter-spacing: 3px;
+      margin: 6px 0;
+    }
+
+    .tk-block { margin-bottom: 8px; }
+    .tk-block-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: .75rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 1px;
+    }
+    .tk-block-label svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .tk-block-value {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .tk-location {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      font-size: .68rem;
+      color: #333;
+      line-height: 1.4;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: none;
+    }
+    .tk-location svg { width: 14px; height: 14px; margin-bottom: 3px; }
+
+    /* ── Print stylesheet ─────────────────────────────── */
+    @media print {
+      .site-header, .layout > .panel:first-child, .print-btn-area { display: none !important; }
+      body { background: #fff; margin: 0; }
+      .layout {
+        display: block;
+        margin: 0;
+        padding: 0;
+        max-width: none;
+      }
+      .panel.preview-panel {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+      }
+      .panel__title { display: none; }
+      .preview-wrap { justify-content: flex-start; }
+      .token { border: none; box-shadow: none; padding: 0; width: 100%; max-width: 300px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <img src="logo-black.svg" alt="Ritwik Office Logo" onerror="this.style.display='none'">
+  <div>
+    <h1>Renewal Token Printer</h1>
+    <p>Ritwik Office — Token Generation System</p>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Form Panel ──────────────────────────────────── -->
+  <div class="panel">
+    <div class="panel__title">Token Details</div>
+
+    <div class="field">
+      <label>Token Number <span class="req">*</span></label>
+      <input id="f-num" type="text" maxlength="12" placeholder="Enter Family Code" autocomplete="off" spellcheck="false">
+      <div class="field-hint">Exactly 12 characters</div>
+      <div class="field-hint err" id="err-num">Must be exactly 12 characters</div>
+    </div>
+
+    <div class="field">
+      <label>Full Name <span class="req">*</span></label>
+      <input id="f-name" type="text" placeholder="Enter the Name" autocomplete="off" spellcheck="false">
+      <div class="field-hint">Auto-converted to UPPERCASE</div>
+    </div>
+
+    <div class="field">
+      <label>Type <span class="req">*</span></label>
+      <input id="f-type" type="text" maxlength="12" placeholder="Type" autocomplete="off" spellcheck="false">
+      <div class="field-hint">Auto-converted to UPPERCASE (e.g. JK, ADJ, SPR)</div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Date &amp; Time <span class="req">*</span></label>
+        <input id="f-dt" type="datetime-local">
+      </div>
+      <div class="field">
+        <label>Seat Number <span class="req">*</span></label>
+        <input id="f-seat" type="text" maxlength="8" placeholder="Seat Number" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="btn-row print-btn-area">
+      <button class="btn btn--primary" id="btn-silent">🖨 Print Token</button>
+      <button class="btn btn--secondary" id="btn-dialog" title="Use browser print dialog as fallback">Dialog</button>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div id="printer-row" class="printer-row" style="display:none">
+      <span class="printer-name" id="printer-name">● Printer ready</span>
+      <button class="btn--ghost" id="btn-forget">Change printer</button>
+    </div>
+
+    <p class="setup-note" id="setup-note">
+      <strong>First use:</strong> You will see a USB device picker — select your printer.<br>
+      After that, every print is <strong>silent</strong> (no popups).
+    </p>
+  </div>
+
+  <!-- ── Preview Panel ───────────────────────────────── -->
+  <div class="panel preview-panel">
+    <div class="panel__title">Live Preview</div>
+
+    <div class="preview-wrap">
+      <div class="token" id="token">
+
+        <div class="tk-header">
+          <img src="logo-black.svg" alt="" onerror="this.style.display='none'">
+          <span class="office">RITWIK OFFICE</span>
+        </div>
+
+        <div class="tk-title">Renewal Token</div>
+
+        <div class="tk-number"  id="pv-num">000000000000</div>
+        <div class="tk-name"    id="pv-name">YOUR FULL NAME</div>
+        <div class="tk-type"    id="pv-type">(TYPE)</div>
+
+        <div class="tk-sep">------</div>
+
+        <div class="tk-block">
+          <div class="tk-block-label">
+            <!-- calendar -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8"  y1="2" x2="8"  y2="6"/>
+              <line x1="3"  y1="10" x2="21" y2="10"/>
+              <line x1="8"  y1="14" x2="8"  y2="14"/>
+              <line x1="12" y1="14" x2="12" y2="14"/>
+              <line x1="16" y1="14" x2="16" y2="14"/>
+            </svg>
+            Date and Time
+          </div>
+          <div class="tk-block-value" id="pv-dt">31 Dec, 10:00 AM</div>
+        </div>
+
+        <div class="tk-block">
+          <div class="tk-block-label">
+            <!-- seat / chair -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10V6a2 2 0 012-2h10a2 2 0 012 2v4"/>
+              <rect x="3" y="10" width="18" height="4" rx="1"/>
+              <line x1="7" y1="14" x2="7"  y2="20"/>
+              <line x1="17" y1="14" x2="17" y2="20"/>
+              <line x1="5" y1="20" x2="9"  y2="20"/>
+              <line x1="15" y1="20" x2="19" y2="20"/>
+            </svg>
+            Seat Number
+          </div>
+          <div class="tk-block-value" id="pv-seat">A12</div>
+        </div>
+
+        <div class="tk-sep">------</div>
+
+        <div class="tk-location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+            <circle cx="12" cy="9" r="2.5"/>
+          </svg>
+          Conference Pendal, Goaal Maath<br>(Behind Philanthropy Office)
+        </div>
+
+      </div><!-- .token -->
+    </div>
+  </div>
+
+</div><!-- .layout -->
+
+<script>
+"use strict";
+
+// ── DOM refs ──────────────────────────────────────────
+const F = {
+  num:  document.getElementById('f-num'),
+  name: document.getElementById('f-name'),
+  type: document.getElementById('f-type'),
+  dt:   document.getElementById('f-dt'),
+  seat: document.getElementById('f-seat'),
+};
+const PV = {
+  num:  document.getElementById('pv-num'),
+  name: document.getElementById('pv-name'),
+  type: document.getElementById('pv-type'),
+  dt:   document.getElementById('pv-dt'),
+  seat: document.getElementById('pv-seat'),
+};
+const statusEl    = document.getElementById('status');
+const btnSilent   = document.getElementById('btn-silent');
+const btnDialog   = document.getElementById('btn-dialog');
+const btnForget   = document.getElementById('btn-forget');
+const printerRow  = document.getElementById('printer-row');
+const printerName = document.getElementById('printer-name');
+const setupNote   = document.getElementById('setup-note');
+
+// ── Init ──────────────────────────────────────────────
+(function init() {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  F.dt.value = toLocalDTValue(now);
+  updatePreview();
+
+  if (!navigator.usb) {
+    btnSilent.textContent = '🖨 Print (dialog)';
+    setupNote.innerHTML = '<strong>Note:</strong> WebUSB is not supported in this browser. The "Print" button will open the browser print dialog instead. Use Chrome or Edge for silent printing.';
+  }
+})();
+
+// ── Live update ───────────────────────────────────────
+F.num.addEventListener('input',  () => { F.num.value  = F.num.value.toUpperCase();  validateNum(); updatePreview(); });
+F.name.addEventListener('input', () => { F.name.value = F.name.value.toUpperCase(); updatePreview(); });
+F.type.addEventListener('input', () => { F.type.value = F.type.value.toUpperCase(); updatePreview(); });
+F.dt.addEventListener('input',   updatePreview);
+F.seat.addEventListener('input', () => { F.seat.value = F.seat.value.toUpperCase(); updatePreview(); });
+
+function updatePreview() {
+  PV.num.textContent  = F.num.value  || '000000000000';
+  PV.name.textContent = F.name.value || 'YOUR FULL NAME';
+  PV.type.textContent = F.type.value ? `(${F.type.value})` : '(TYPE)';
+  PV.dt.textContent   = fmtDT(F.dt.value) || '-- --, --:-- --';
+  PV.seat.textContent = F.seat.value || '--';
+}
+
+// ── Validation ────────────────────────────────────────
+function validateNum() {
+  const ok = F.num.value.length === 12;
+  F.num.classList.toggle('invalid', !ok && F.num.value.length > 0);
+  document.getElementById('err-num').classList.toggle('show', !ok && F.num.value.length > 0);
+  return ok;
+}
+
+function validate() {
+  if (F.num.value.length !== 12) {
+    showStatus('Token number must be exactly 12 characters.', 'error');
+    F.num.focus(); return false;
+  }
+  if (!F.name.value.trim()) {
+    showStatus('Name is required.', 'error');
+    F.name.focus(); return false;
+  }
+  if (!F.type.value.trim()) {
+    showStatus('Type is required.', 'error');
+    F.type.focus(); return false;
+  }
+  if (!F.dt.value) {
+    showStatus('Date and time is required.', 'error');
+    F.dt.focus(); return false;
+  }
+  if (!F.seat.value.trim()) {
+    showStatus('Seat number is required.', 'error');
+    F.seat.focus(); return false;
+  }
+  return true;
+}
+
+function vals() {
+  return {
+    num:  F.num.value,
+    name: F.name.value.trim(),
+    type: F.type.value.trim(),
+    dt:   fmtDT(F.dt.value),
+    seat: F.seat.value.trim().toUpperCase(),
+  };
+}
+
+// ── Helpers ───────────────────────────────────────────
+function fmtDT(val) {
+  if (!val) return '';
+  const d = new Date(val);
+  if (isNaN(d)) return '';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let h = d.getHours(), m = d.getMinutes().toString().padStart(2,'0');
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${d.getDate()} ${months[d.getMonth()]}, ${h}:${m} ${ap}`;
+}
+
+function toLocalDTValue(date) {
+  const pad = n => String(n).padStart(2,'0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function showStatus(msg, type = 'info') {
+  statusEl.textContent = msg;
+  statusEl.className = `status ${type}`;
+}
+
+// ── WebUSB state ──────────────────────────────────────
+let usbDev = null;
+let usbEp  = null;
+
+// ── Silent print (WebUSB) ─────────────────────────────
+btnSilent.addEventListener('click', async () => {
+  if (!navigator.usb) { triggerDialogPrint(); return; }
+  if (!validate()) return;
+
+  btnSilent.disabled = true;
+  showStatus('Connecting to printer…', 'info');
+
+  try {
+    await ensureUSB();
+    showStatus('Building receipt…', 'info');
+    const data = await buildESCPOS(vals());
+    showStatus('Sending to printer…', 'info');
+    await usbDev.transferOut(usbEp, data);
+    showStatus('✓ Printed successfully!', 'ok');
+  } catch (e) {
+    if (e.name === 'NotFoundError') {
+      showStatus('No printer selected. Click Print again to choose.', 'info');
+    } else if (e.name === 'SecurityError') {
+      showStatus('Permission denied. Try the Dialog fallback.', 'error');
+    } else {
+      showStatus(`Error: ${e.message}`, 'error');
+      console.error(e);
+    }
+    usbDev = null; usbEp = null;
+    updatePrinterUI();
+  } finally {
+    btnSilent.disabled = false;
+    try { if (usbDev && usbDev.opened) await usbDev.close(); } catch(_){}
+  }
+});
+
+// ── Fallback: browser dialog ──────────────────────────
+btnDialog.addEventListener('click', () => {
+  if (!validate()) return;
+  updatePreview();
+  triggerDialogPrint();
+});
+
+function triggerDialogPrint() {
+  window.print();
+}
+
+// ── Forget printer ────────────────────────────────────
+btnForget.addEventListener('click', async () => {
+  try {
+    const devs = await navigator.usb.getDevices();
+    for (const d of devs) { try { await d.forget(); } catch(_){} }
+  } catch(_){}
+  usbDev = null; usbEp = null;
+  updatePrinterUI();
+  showStatus('Printer forgotten. Click Print to select a new one.', 'info');
+});
+
+function updatePrinterUI() {
+  if (usbDev) {
+    printerRow.style.display = 'flex';
+    setupNote.style.display  = 'none';
+    printerName.textContent  = `● ${usbDev.productName || usbDev.manufacturerName || 'USB Printer'} ready`;
+  } else {
+    printerRow.style.display = 'none';
+    setupNote.style.display  = 'block';
+  }
+}
+
+// ── USB connection ────────────────────────────────────
+async function ensureUSB() {
+  // Try previously permitted devices first
+  let devices = await navigator.usb.getDevices();
+
+  for (const dev of devices) {
+    try {
+      await openAndClaim(dev);
+      usbDev = dev;
+      updatePrinterUI();
+      return;
+    } catch(_) {}
+  }
+
+  // No usable cached device — ask user
+  const dev = await navigator.usb.requestDevice({ filters: [] });
+  await openAndClaim(dev);
+  usbDev = dev;
+  updatePrinterUI();
+}
+
+async function openAndClaim(dev) {
+  if (!dev.opened) await dev.open();
+  if (!dev.configuration) await dev.selectConfiguration(1);
+
+  usbEp = null;
+  for (const iface of dev.configuration.interfaces) {
+    if (iface.claimed) {
+      // Already claimed — look for endpoint
+      for (const alt of iface.alternates) {
+        const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+        if (ep) { usbEp = ep.endpointNumber; return; }
+      }
+      continue;
+    }
+    try {
+      await dev.claimInterface(iface.interfaceNumber);
+      for (const alt of iface.alternates) {
+        const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+        if (ep) { usbEp = ep.endpointNumber; return; }
+      }
+      await dev.releaseInterface(iface.interfaceNumber);
+    } catch(_) {}
+  }
+
+  if (usbEp === null) {
+    await dev.close().catch(()=>{});
+    throw new Error('No writable endpoint found on this USB device.');
+  }
+}
+
+// ── ESC/POS builder ───────────────────────────────────
+async function buildESCPOS(v) {
+  const buf = [];
+  const enc = new TextEncoder();
+
+  const push  = (...b) => buf.push(...b);
+  const str   = s      => buf.push(...enc.encode(s));
+  const lf    = (n=1)  => { for(let i=0;i<n;i++) push(0x0A); };
+  const align = a      => push(0x1B, 0x61, a);        // 0=L 1=C 2=R
+  const bold  = on     => push(0x1B, 0x45, on?1:0);
+  const uline = on     => push(0x1B, 0x2D, on?1:0);
+  const size  = n      => push(0x1D, 0x21, n);         // hi-nibble=width, lo-nibble=height mult-1
+  const init  = ()     => push(0x1B, 0x40);
+  const feed  = n      => push(0x1B, 0x64, n);
+  const cut   = ()     => push(0x1D, 0x56, 0x41, 0x05); // partial cut + 5-dot feed
+
+  init();
+  align(1); // center throughout
+
+  // ── Logo ──────────────────────────────────────────
+  try {
+    const logo = await svgToBitmap('logo-black.svg', 128, 128);
+    if (logo) {
+      push(0x1D, 0x76, 0x30, 0x00,
+        logo.bpr & 0xFF, (logo.bpr >> 8) & 0xFF,
+        logo.h   & 0xFF, (logo.h   >> 8) & 0xFF);
+      buf.push(...logo.data);
+      lf();
+    }
+  } catch(_) {}
+
+  // ── Office name ───────────────────────────────────
+  size(0x00); bold(true);
+  str('RITWIK OFFICE'); lf();
+  bold(false); lf();
+
+  // ── Title ─────────────────────────────────────────
+  uline(true); bold(true);
+  str('Renewal Token');
+  uline(false); bold(false); lf(); lf();
+
+  // ── Token number ──────────────────────────────────
+  size(0x00);
+  str(v.num); lf();
+
+  // ── Name (2×2) ────────────────────────────────────
+  size(0x11); bold(true);
+  str(v.name);
+  size(0x00); bold(false); lf();
+
+  // ── Type ──────────────────────────────────────────
+  size(0x00); bold(true);
+  str(`(${v.type})`);
+  bold(false); lf(); lf();
+
+  // ── Date/Time ─────────────────────────────────────
+  size(0x00);
+  str('Date and Time'); lf();
+  size(0x11); bold(true);
+  str(v.dt);
+  size(0x00); bold(false); lf(); lf();
+
+  // ── Seat ──────────────────────────────────────────
+  size(0x00);
+  str('Seat Number'); lf();
+  size(0x11); bold(true);
+  str(v.seat);
+  size(0x00); bold(false); lf();
+
+  // ── Location ──────────────────────────────────────
+  lf();
+  str('------'); lf();
+  size(0x00);
+  str('Conference Pendal, Goaal Maath'); lf();
+  str('(Behind Philanthropy Office)');   lf();
+
+  // feed(n): adjust 1–6 if the cut needs to shift up or down on your printer
+  feed(2);
+  cut();
+
+  return new Uint8Array(buf);
+}
+
+// ── SVG → ESC/POS raster bitmap ──────────────────────
+function svgToBitmap(src, w, h) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const px = ctx.getImageData(0, 0, w, h).data;
+      const bpr = Math.ceil(w / 8);
+      const data = new Uint8Array(bpr * h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const lum = (px[i] + px[i+1] + px[i+2]) / 3;
+          if (px[i+3] > 128 && lum < 128) {
+            data[y * bpr + (x >> 3)] |= (0x80 >> (x & 7));
+          }
+        }
+      }
+      resolve({ data, bpr, h });
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+</script>
+
+</body>
+</html>
