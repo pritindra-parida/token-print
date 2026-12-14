@@ -379,8 +379,8 @@
     </div>
 
     <p class="setup-note" id="setup-note">
-      <strong>First use:</strong> You will see a USB device picker — select your printer.<br>
-      After that, every print is <strong>silent</strong> (no popups).
+      <strong>Method 1 — WebUSB (auto):</strong> First use shows a USB picker. Select your printer. Subsequent prints are silent.<br><br>
+      <strong>If you get "Access Denied" (Windows):</strong> Chrome's kiosk flag bypasses this. Right-click your Chrome shortcut → Properties → add <code style="background:#eee;padding:1px 4px;border-radius:3px;font-size:.85em">--kiosk-printing</code> at the end of the Target field. Then reopen the page — the Print button will work silently via the browser.
     </p>
   </div>
 
@@ -593,14 +593,20 @@ btnSilent.addEventListener('click', async () => {
   } catch (e) {
     if (e.name === 'NotFoundError') {
       showStatus('No printer selected. Click Print again to choose.', 'info');
-    } else if (e.name === 'SecurityError') {
-      showStatus('Permission denied. Try the Dialog fallback.', 'error');
+    } else if (e.name === 'SecurityError' || (e.message && e.message.toLowerCase().includes('access'))) {
+      // Windows usbprint.sys driver is blocking WebUSB — fall back to window.print()
+      showStatus('USB access denied (Windows driver conflict). Falling back to browser print…', 'info');
+      usbDev = null; usbEp = null;
+      updatePrinterUI();
+      setTimeout(() => { triggerDialogPrint(); }, 800);
     } else {
       showStatus(`Error: ${e.message}`, 'error');
       console.error(e);
     }
-    usbDev = null; usbEp = null;
-    updatePrinterUI();
+    if (e.name !== 'NotFoundError' && !(e.name === 'SecurityError')) {
+      usbDev = null; usbEp = null;
+      updatePrinterUI();
+    }
   } finally {
     btnSilent.disabled = false;
     try { if (usbDev && usbDev.opened) await usbDev.close(); } catch(_){}
@@ -705,7 +711,7 @@ async function buildESCPOS(v) {
   const size  = n      => push(0x1D, 0x21, n);         // hi-nibble=width, lo-nibble=height mult-1
   const init  = ()     => push(0x1B, 0x40);
   const feed  = n      => push(0x1B, 0x64, n);
-  const cut   = ()     => push(0x1D, 0x56, 0x41, 0x05); // partial cut + 5-dot feed
+  const cut   = ()     => push(0x1D, 0x56, 0x01); // partial auto-cut (printer feeds to cutter)
 
   init();
   align(1); // center throughout
@@ -767,8 +773,6 @@ async function buildESCPOS(v) {
   str('Conference Pendal, Goaal Maath'); lf();
   str('(Behind Philanthropy Office)');   lf();
 
-  // feed(n): adjust 1–6 if the cut needs to shift up or down on your printer
-  feed(2);
   cut();
 
   return new Uint8Array(buf);
