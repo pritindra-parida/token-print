@@ -1,63 +1,68 @@
 # Renewal Token Printer — Ritwik Office
 
-A static web app for printing thermal receipt tokens via a USB POS printer.  
-Designed for GitHub Pages deployment — no server required.
+A static web app that prints a **3 in × 4 in** renewal token on a USB thermal (POS) printer.
+No server needed — deploy it on GitHub Pages.
+
+Files to upload: `index.html`, `logo-black.svg`, `README.md`
 
 ---
 
-## How it works
+## How printing works
 
-| Step | What happens |
-|------|--------------|
-| 1 | User fills in the form (token number, name, type, date/time, seat) |
-| 2 | A live preview of the printed token is shown on the right |
-| 3 | Clicking **Print Token** sends ESC/POS commands directly to the USB printer |
-| 4 | On the **first use**, a USB device picker appears — select your printer once |
-| 5 | Every subsequent print is **completely silent** (no dialog, no popups) |
+| Method | What it does | When to use |
+|--------|--------------|-------------|
+| **Browser print** (default) | Calls `window.print()` through the normal Windows printer driver. With Chrome/Edge started with `--kiosk-printing` it prints **with no dialog**. | Always. Works with any printer model. |
+| **Direct USB** (advanced) | Sends ESC/POS bytes straight to the printer over WebUSB. | Only if the printer uses a WinUSB driver. |
 
-The **Dialog** button is a fallback that opens the browser's normal print dialog — useful if WebUSB doesn't work for a specific printer.
+> **Why Direct USB usually fails on Windows:** the standard USB printer driver (`usbprint.sys`)
+> owns the printer, and the browser is not allowed to take it over — you get "Access denied".
+> `--kiosk-printing` only affects `window.print()`, so it does not help Direct USB.
+> Use Browser print.
 
 ---
 
-## Deploying to GitHub Pages
+## One-time setup on each PC (silent printing)
 
-1. Create a new repository on GitHub (or use an existing one).
-2. Push these files to the repo root:
+1. **Make the POS printer the Windows default printer**
+   Settings → Bluetooth & devices → Printers & scanners → turn off
+   *Let Windows manage my default printer* → select the POS printer → *Set as default*.
+   (`--kiosk-printing` always prints to the default printer.)
+
+2. **Set the paper in the printer's driver**
+   Printer → *Printing preferences*:
+   - Paper size: the **3-inch / 80 mm roll** size
+   - Paper cut: **cut at end of page / document** (wording varies by brand)
+
+   The app sets the page to exactly 3 in × 4 in, so the driver cuts after every 4 in ticket.
+
+3. **Create a launcher shortcut**
+   Right-click the desktop → New → Shortcut, and paste this as the location
+   (replace the URL with your GitHub Pages link):
+
    ```
-   index.html
-   logo-black.svg
-   README.md
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\Users\Public\TokenPrinter" --app=https://YOUR-USER.github.io/YOUR-REPO/
    ```
-3. Go to **Settings → Pages**, set Source to **Deploy from a branch**, select `main` / `root`.
-4. GitHub will give you a URL like `https://<username>.github.io/<repo>/`.
 
-> **Important:** GitHub Pages serves over HTTPS, which is required for WebUSB to work.  
-> Do **not** test from a `file://` URL — silent printing will not work locally.
+   For Edge use `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"` instead.
 
----
+   - `--user-data-dir=...` starts a separate browser instance, so the flag is applied
+     **even if normal Chrome is already open**. (Without it, `--kiosk-printing` is
+     silently ignored whenever Chrome is already running.)
+   - `--app=...` opens the page in its own clean window.
 
-## End-user setup (one-time per PC)
+4. **Always open the app with that shortcut.** Click **Print Token** — the ticket goes
+   straight to the printer.
 
-1. Open the GitHub Pages URL in **Chrome** or **Edge**.
-2. Make sure the POS printer is connected via USB and powered on.
-3. Fill in the token details and click **Print Token**.
-4. A USB device picker will appear — select the printer from the list.
-5. The token prints. Future prints on the same PC are silent (no picker again).
-
-To switch to a different printer, click **Change printer** (appears after first connection).
+If the page is opened any other way, Print Token shows the normal print dialog
+(browsers do not allow a web page to skip it without the flag).
 
 ---
 
-## Printer compatibility
+## Deploying to GitHub Pages (web UI)
 
-| Requirement | Detail |
-|-------------|--------|
-| Connection | USB only |
-| Protocol | ESC/POS (supported by Epson, Xprinter, Star, and most generic thermal printers) |
-| Paper width | **80 mm recommended** (the design is optimised for 80 mm) |
-| Browser | Chrome 61+ or Edge 79+ (WebUSB required for silent print) |
-
-> 58 mm paper will work but wide text (e.g. the date at large size) may wrap to a second line.
+1. Create a repo on github.com → *Add file → Upload files* → drop the three files → *Commit*.
+2. *Settings → Pages* → Source: *Deploy from a branch* → `main` / `/ (root)` → *Save*.
+3. After about a minute the URL appears on the same page.
 
 ---
 
@@ -65,8 +70,9 @@ To switch to a different printer, click **Change printer** (appears after first 
 
 | Symptom | Fix |
 |---------|-----|
-| Printer not shown in USB picker | Unplug and replug the USB cable, then try again |
-| "No writable endpoint" error | Try a different USB port; some hubs block access |
-| Dialog opens instead of silent print | Use Chrome/Edge; Firefox does not support WebUSB |
-| Logo does not print | The SVG-to-bitmap conversion requires HTTPS — make sure you're on the GitHub Pages URL |
-| Text overflows on paper | Switch to 80 mm thermal paper |
+| Print dialog still appears | The page was not opened through the `--kiosk-printing` shortcut, or the flag was ignored. Use the shortcut from step 3 (it includes `--user-data-dir`). |
+| Prints on the wrong printer / to PDF | The POS printer is not the Windows default printer (step 1). |
+| Ticket is scaled down, cut off, or 2 tickets print | Set the driver's paper size to the 3-inch roll (step 2). The page itself is 3 in × 4 in. |
+| No cut / cuts in the wrong place | Enable *cut at end of page* in the driver preferences. |
+| Direct USB says "Access denied" | Expected on the standard Windows driver. The app switches to Browser print automatically. |
+| Very long names | The name shrinks to fit, then wraps to two lines. |
