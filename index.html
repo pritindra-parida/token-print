@@ -85,7 +85,7 @@
     }
     .field label .req { color: var(--err); margin-left: 2px; }
 
-    .field input, .field select {
+    .field input {
       width: 100%;
       padding: 9px 11px;
       border: 1.5px solid var(--border);
@@ -95,7 +95,7 @@
       background: #fff;
       transition: border-color .15s;
     }
-    .field input:focus, .field select:focus {
+    .field input:focus {
       outline: none;
       border-color: var(--accent);
     }
@@ -116,7 +116,7 @@
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     /* ── Buttons ──────────────────────────────────────── */
-    .btn-row { display: flex; gap: 10px; margin: 20px 0 14px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 20px; }
 
     .btn {
       padding: 11px 16px;
@@ -136,6 +136,14 @@
       color: #fff;
     }
     .btn--primary:hover:not(:disabled) { background: #0f2654; }
+
+    .btn--secondary {
+      background: var(--white);
+      color: var(--blue);
+      border: 1.5px solid var(--border);
+      font-size: .78rem;
+    }
+    .btn--secondary:hover:not(:disabled) { border-color: var(--blue); }
 
     .btn--ghost {
       background: none;
@@ -167,12 +175,6 @@
       line-height: 1.6;
     }
     .setup-note strong { color: var(--ink); }
-    .setup-note code {
-      background: #eee;
-      padding: 1px 4px;
-      border-radius: 3px;
-      font-size: .9em;
-    }
 
     .printer-row {
       display: flex;
@@ -186,22 +188,18 @@
       font-weight: 600;
     }
 
-    /* ── Token (3 in wide × 4 in long ticket) ─────────── */
+    /* ── Token Preview ────────────────────────────────── */
     .preview-wrap {
       display: flex;
       justify-content: center;
     }
 
+    /* 3-inch thermal paper: 76.2 mm → 288 px at 96 dpi */
     .token {
-      width: 3in;
-      height: 4in;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
+      width: 288px;
       background: #fff;
       border: 1px solid #bbb;
-      padding: .1in .12in;
+      padding: 16px 12px 12px;
       font-family: Arial, Helvetica, sans-serif;
       box-shadow: 0 4px 18px rgba(0,0,0,.12);
       color: #000;
@@ -213,11 +211,12 @@
       justify-content: center;
       gap: 10px;
       border-bottom: 1.5px solid #000;
-      padding-bottom: 6px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
     }
     .tk-header img {
-      width: 44px;
-      height: 44px;
+      width: 50px;
+      height: 50px;
       object-fit: contain;
       flex-shrink: 0;
     }
@@ -234,7 +233,7 @@
       font-size: 1.05rem;
       font-weight: 700;
       text-decoration: underline;
-      margin-top: 6px;
+      margin-bottom: 10px;
     }
 
     .tk-number {
@@ -242,20 +241,20 @@
       font-family: 'Courier New', Courier, monospace;
       font-size: .95rem;
       letter-spacing: 1.5px;
-      margin-bottom: 2px;
-      white-space: nowrap;
+      margin-bottom: 4px;
     }
     .tk-name {
       text-align: center;
       font-size: 1.55rem;
       font-weight: 900;
       line-height: 1.1;
-      white-space: nowrap;
+      margin-bottom: 1px;
     }
     .tk-type {
       text-align: center;
       font-size: .95rem;
       font-weight: 700;
+      margin-bottom: 10px;
     }
 
     .tk-sep {
@@ -263,9 +262,10 @@
       color: #888;
       font-size: .8rem;
       letter-spacing: 3px;
+      margin: 6px 0;
     }
 
-    .tk-block + .tk-block { margin-top: 8px; }
+    .tk-block { margin-bottom: 8px; }
     .tk-block-label {
       display: flex;
       align-items: center;
@@ -282,7 +282,6 @@
       font-size: 1.5rem;
       font-weight: 900;
       line-height: 1.1;
-      white-space: nowrap;
     }
 
     .tk-location {
@@ -293,20 +292,31 @@
       font-size: .68rem;
       color: #333;
       line-height: 1.4;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: none;
     }
     .tk-location svg { width: 14px; height: 14px; margin-bottom: 3px; }
 
-    /* ── Print: one 3 in × 4 in page = one ticket ─────── */
-    @page { size: 3in 4in; margin: 0; }
-
+    /* ── Print stylesheet ─────────────────────────────── */
     @media print {
-      html, body { margin: 0; padding: 0; background: #fff; }
-      .site-header, .layout > .panel:first-child, .panel__title { display: none !important; }
-      .layout { display: block; margin: 0; padding: 0; max-width: none; }
-      .preview-panel { margin: 0; padding: 0; background: none; border-radius: 0; box-shadow: none; }
-      .preview-wrap { display: block; }
-      .token { border: none; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
-      .tk-sep, .tk-block-label, .tk-location { color: #000; }
+      .site-header, .layout > .panel:first-child, .print-btn-area { display: none !important; }
+      body { background: #fff; margin: 0; }
+      .layout {
+        display: block;
+        margin: 0;
+        padding: 0;
+        max-width: none;
+      }
+      .panel.preview-panel {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+      }
+      .panel__title { display: none; }
+      .preview-wrap { justify-content: flex-start; }
+      .token { border: none; box-shadow: none; padding: 0; width: 100%; max-width: 300px; }
     }
   </style>
 </head>
@@ -356,84 +366,75 @@
       </div>
     </div>
 
-    <div class="field">
-      <label for="f-mode">Print method</label>
-      <select id="f-mode">
-        <option value="browser">Browser print (recommended)</option>
-        <option value="usb">Direct USB (advanced)</option>
-      </select>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn btn--primary" id="btn-print">🖨 Print Token</button>
+    <div class="btn-row print-btn-area">
+      <button class="btn btn--primary" id="btn-silent">🖨 Print Token</button>
+      <button class="btn btn--secondary" id="btn-dialog" title="Use browser print dialog as fallback">Dialog</button>
     </div>
 
     <div class="status" id="status"></div>
 
     <div id="printer-row" class="printer-row" style="display:none">
-      <span class="printer-name" id="printer-name">No printer selected yet</span>
+      <span class="printer-name" id="printer-name">● Printer ready</span>
       <button class="btn--ghost" id="btn-forget">Change printer</button>
     </div>
 
-    <p class="setup-note" id="setup-note"></p>
+    <p class="setup-note" id="setup-note">
+      <strong>Method 1 — WebUSB (auto):</strong> First use shows a USB picker. Select your printer. Subsequent prints are silent.<br><br>
+      <strong>If you get "Access Denied" (Windows):</strong> Chrome's kiosk flag bypasses this. Right-click your Chrome shortcut → Properties → add <code style="background:#eee;padding:1px 4px;border-radius:3px;font-size:.85em">--kiosk-printing</code> at the end of the Target field. Then reopen the page — the Print button will work silently via the browser.
+    </p>
   </div>
 
   <!-- ── Preview Panel ───────────────────────────────── -->
   <div class="panel preview-panel">
-    <div class="panel__title">Live Preview (3 in × 4 in)</div>
+    <div class="panel__title">Live Preview</div>
 
     <div class="preview-wrap">
       <div class="token" id="token">
 
-        <div class="tk-top">
-          <div class="tk-header">
-            <img src="logo-black.svg" alt="" onerror="this.style.display='none'">
-            <span class="office">RITWIK OFFICE</span>
-          </div>
-          <div class="tk-title">Renewal Token</div>
+        <div class="tk-header">
+          <img src="logo-black.svg" alt="" onerror="this.style.display='none'">
+          <span class="office">RITWIK OFFICE</span>
         </div>
 
-        <div class="tk-id">
-          <div class="tk-number"  id="pv-num">000000000000</div>
-          <div class="tk-name"    id="pv-name">YOUR FULL NAME</div>
-          <div class="tk-type"    id="pv-type">(TYPE)</div>
-        </div>
+        <div class="tk-title">Renewal Token</div>
+
+        <div class="tk-number"  id="pv-num">000000000000</div>
+        <div class="tk-name"    id="pv-name">YOUR FULL NAME</div>
+        <div class="tk-type"    id="pv-type">(TYPE)</div>
 
         <div class="tk-sep">------</div>
 
-        <div class="tk-info">
-          <div class="tk-block">
-            <div class="tk-block-label">
-              <!-- calendar -->
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8"  y1="2" x2="8"  y2="6"/>
-                <line x1="3"  y1="10" x2="21" y2="10"/>
-                <line x1="8"  y1="14" x2="8"  y2="14"/>
-                <line x1="12" y1="14" x2="12" y2="14"/>
-                <line x1="16" y1="14" x2="16" y2="14"/>
-              </svg>
-              Date and Time
-            </div>
-            <div class="tk-block-value" id="pv-dt">31 Dec, 10:00 AM</div>
+        <div class="tk-block">
+          <div class="tk-block-label">
+            <!-- calendar -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8"  y1="2" x2="8"  y2="6"/>
+              <line x1="3"  y1="10" x2="21" y2="10"/>
+              <line x1="8"  y1="14" x2="8"  y2="14"/>
+              <line x1="12" y1="14" x2="12" y2="14"/>
+              <line x1="16" y1="14" x2="16" y2="14"/>
+            </svg>
+            Date and Time
           </div>
+          <div class="tk-block-value" id="pv-dt">31 Dec, 10:00 AM</div>
+        </div>
 
-          <div class="tk-block">
-            <div class="tk-block-label">
-              <!-- seat / chair -->
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 10V6a2 2 0 012-2h10a2 2 0 012 2v4"/>
-                <rect x="3" y="10" width="18" height="4" rx="1"/>
-                <line x1="7" y1="14" x2="7"  y2="20"/>
-                <line x1="17" y1="14" x2="17" y2="20"/>
-                <line x1="5" y1="20" x2="9"  y2="20"/>
-                <line x1="15" y1="20" x2="19" y2="20"/>
-              </svg>
-              Seat Number
-            </div>
-            <div class="tk-block-value" id="pv-seat">A12</div>
+        <div class="tk-block">
+          <div class="tk-block-label">
+            <!-- seat / chair -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10V6a2 2 0 012-2h10a2 2 0 012 2v4"/>
+              <rect x="3" y="10" width="18" height="4" rx="1"/>
+              <line x1="7" y1="14" x2="7"  y2="20"/>
+              <line x1="17" y1="14" x2="17" y2="20"/>
+              <line x1="5" y1="20" x2="9"  y2="20"/>
+              <line x1="15" y1="20" x2="19" y2="20"/>
+            </svg>
+            Seat Number
           </div>
+          <div class="tk-block-value" id="pv-seat">A12</div>
         </div>
 
         <div class="tk-sep">------</div>
@@ -462,7 +463,6 @@ const F = {
   type: document.getElementById('f-type'),
   dt:   document.getElementById('f-dt'),
   seat: document.getElementById('f-seat'),
-  mode: document.getElementById('f-mode'),
 };
 const PV = {
   num:  document.getElementById('pv-num'),
@@ -472,36 +472,24 @@ const PV = {
   seat: document.getElementById('pv-seat'),
 };
 const statusEl    = document.getElementById('status');
-const btnPrint    = document.getElementById('btn-print');
+const btnSilent   = document.getElementById('btn-silent');
+const btnDialog   = document.getElementById('btn-dialog');
 const btnForget   = document.getElementById('btn-forget');
 const printerRow  = document.getElementById('printer-row');
 const printerName = document.getElementById('printer-name');
 const setupNote   = document.getElementById('setup-note');
-
-// ── Print mode ('browser' | 'usb'), remembered per PC ─
-const MODE_KEY = 'tokenPrintMode';
-let mode = 'browser';
-try { if (localStorage.getItem(MODE_KEY) === 'usb') mode = 'usb'; } catch (_) {}
-if (!navigator.usb) mode = 'browser';
-
-const NOTE_BROWSER =
-  '<strong>Silent printing:</strong> open this page in Chrome/Edge started with ' +
-  '<code>--kiosk-printing</code> and set the POS printer as the Windows default printer. ' +
-  'Print then goes straight to the printer with no dialog. Without the flag, the normal ' +
-  'print dialog appears. Full steps are in the README.';
-const NOTE_USB =
-  '<strong>Direct USB</strong> only works when the printer uses a WinUSB driver. ' +
-  'Printers on the standard Windows driver (<code>usbprint.sys</code>) are blocked with ' +
-  '"Access denied" — use Browser print for those.';
 
 // ── Init ──────────────────────────────────────────────
 (function init() {
   const now = new Date();
   now.setSeconds(0, 0);
   F.dt.value = toLocalDTValue(now);
-  if (!navigator.usb) F.mode.querySelector('option[value="usb"]').disabled = true;
   updatePreview();
-  updatePrinterUI();
+
+  if (!navigator.usb) {
+    btnSilent.textContent = '🖨 Print (dialog)';
+    setupNote.innerHTML = '<strong>Note:</strong> WebUSB is not supported in this browser. The "Print" button will open the browser print dialog instead. Use Chrome or Edge for silent printing.';
+  }
 })();
 
 // ── Live update ───────────────────────────────────────
@@ -510,7 +498,6 @@ F.name.addEventListener('input', () => { F.name.value = F.name.value.toUpperCase
 F.type.addEventListener('input', () => { F.type.value = F.type.value.toUpperCase(); updatePreview(); });
 F.dt.addEventListener('input',   updatePreview);
 F.seat.addEventListener('input', () => { F.seat.value = F.seat.value.toUpperCase(); updatePreview(); });
-F.mode.addEventListener('change', () => { setMode(F.mode.value); statusEl.className = 'status'; });
 
 function updatePreview() {
   PV.num.textContent  = F.num.value  || '000000000000';
@@ -518,24 +505,6 @@ function updatePreview() {
   PV.type.textContent = F.type.value ? `(${F.type.value})` : '(TYPE)';
   PV.dt.textContent   = fmtDT(F.dt.value) || '-- --, --:-- --';
   PV.seat.textContent = F.seat.value || '--';
-  fitOneLine(PV.name, 14);
-  fitOneLine(PV.dt, 14);
-}
-
-// Shrinks long text to fit one line of the 3-inch ticket; if even the minimum
-// size is too wide, wraps onto two lines at a readable size instead of clipping.
-function fitOneLine(el, minPx) {
-  el.style.fontSize = '';
-  el.style.whiteSpace = '';
-  let px = parseFloat(getComputedStyle(el).fontSize);
-  while (el.scrollWidth > el.clientWidth && px > minPx) {
-    px -= 0.5;
-    el.style.fontSize = px + 'px';
-  }
-  if (el.scrollWidth > el.clientWidth) {
-    el.style.whiteSpace = 'normal';
-    el.style.fontSize = '16px';
-  }
 }
 
 // ── Validation ────────────────────────────────────────
@@ -602,33 +571,16 @@ function showStatus(msg, type = 'info') {
   statusEl.className = `status ${type}`;
 }
 
-function setMode(m) {
-  mode = m;
-  try { localStorage.setItem(MODE_KEY, m); } catch (_) {}
-  updatePrinterUI();
-}
-
-// ── Print button ──────────────────────────────────────
-btnPrint.addEventListener('click', () => {
-  if (!validate()) return;
-  if (mode === 'usb') printUSB(); else printBrowser();
-});
-
-// ── Browser print (works with the normal Windows driver) ──
-function printBrowser() {
-  updatePreview();
-  showStatus('Sending to printer…', 'info');
-  window.print();
-}
-
-window.addEventListener('afterprint', () => showStatus('✓ Print request sent.', 'ok'));
-
-// ── Direct USB (WebUSB + ESC/POS) ─────────────────────
+// ── WebUSB state ──────────────────────────────────────
 let usbDev = null;
 let usbEp  = null;
 
-async function printUSB() {
-  btnPrint.disabled = true;
+// ── Silent print (WebUSB) ─────────────────────────────
+btnSilent.addEventListener('click', async () => {
+  if (!navigator.usb) { triggerDialogPrint(); return; }
+  if (!validate()) return;
+
+  btnSilent.disabled = true;
   showStatus('Connecting to printer…', 'info');
 
   try {
@@ -641,59 +593,74 @@ async function printUSB() {
   } catch (e) {
     if (e.name === 'NotFoundError') {
       showStatus('No printer selected. Click Print again to choose.', 'info');
-    } else if (e.name === 'SecurityError' || e.name === 'NetworkError' || /access|denied|claim/i.test(e.message || '')) {
-      setMode('browser');
-      F.mode.value = 'browser';
-      showStatus('Windows blocked direct USB access (the printer uses the standard Windows driver). Switched to Browser print — click Print again.', 'error');
+    } else if (e.name === 'SecurityError' || (e.message && e.message.toLowerCase().includes('access'))) {
+      // Windows usbprint.sys driver is blocking WebUSB — fall back to window.print()
+      showStatus('USB access denied (Windows driver conflict). Falling back to browser print…', 'info');
+      usbDev = null; usbEp = null;
+      updatePrinterUI();
+      setTimeout(() => { triggerDialogPrint(); }, 800);
     } else {
       showStatus(`Error: ${e.message}`, 'error');
       console.error(e);
     }
-    usbDev = null; usbEp = null;
-    updatePrinterUI();
+    if (e.name !== 'NotFoundError' && !(e.name === 'SecurityError')) {
+      usbDev = null; usbEp = null;
+      updatePrinterUI();
+    }
   } finally {
-    btnPrint.disabled = false;
-    try { if (usbDev && usbDev.opened) await usbDev.close(); } catch (_) {}
+    btnSilent.disabled = false;
+    try { if (usbDev && usbDev.opened) await usbDev.close(); } catch(_){}
   }
+});
+
+// ── Fallback: browser dialog ──────────────────────────
+btnDialog.addEventListener('click', () => {
+  if (!validate()) return;
+  updatePreview();
+  triggerDialogPrint();
+});
+
+function triggerDialogPrint() {
+  window.print();
 }
 
+// ── Forget printer ────────────────────────────────────
 btnForget.addEventListener('click', async () => {
   try {
     const devs = await navigator.usb.getDevices();
-    for (const d of devs) { try { await d.forget(); } catch (_) {} }
-  } catch (_) {}
+    for (const d of devs) { try { await d.forget(); } catch(_){} }
+  } catch(_){}
   usbDev = null; usbEp = null;
   updatePrinterUI();
   showStatus('Printer forgotten. Click Print to select a new one.', 'info');
 });
 
 function updatePrinterUI() {
-  F.mode.value = mode;
-  const usb = mode === 'usb';
-  printerRow.style.display = usb ? 'flex' : 'none';
-  printerName.textContent = usbDev
-    ? `● ${usbDev.productName || usbDev.manufacturerName || 'USB Printer'} ready`
-    : 'No printer selected yet';
-  printerName.style.color = usbDev ? '' : 'var(--muted)';
-  setupNote.innerHTML = usb ? NOTE_USB : NOTE_BROWSER;
+  if (usbDev) {
+    printerRow.style.display = 'flex';
+    setupNote.style.display  = 'none';
+    printerName.textContent  = `● ${usbDev.productName || usbDev.manufacturerName || 'USB Printer'} ready`;
+  } else {
+    printerRow.style.display = 'none';
+    setupNote.style.display  = 'block';
+  }
 }
 
+// ── USB connection ────────────────────────────────────
 async function ensureUSB() {
-  const devices = await navigator.usb.getDevices();
+  // Try previously permitted devices first
+  let devices = await navigator.usb.getDevices();
 
-  // Reuse a printer the user already allowed; if it can't be claimed, report why
-  // instead of asking for the picker again.
-  let lastErr = null;
   for (const dev of devices) {
     try {
       await openAndClaim(dev);
       usbDev = dev;
       updatePrinterUI();
       return;
-    } catch (e) { lastErr = e; }
+    } catch(_) {}
   }
-  if (lastErr) throw lastErr;
 
+  // No usable cached device — ask user
   const dev = await navigator.usb.requestDevice({ filters: [] });
   await openAndClaim(dev);
   usbDev = dev;
@@ -705,9 +672,9 @@ async function openAndClaim(dev) {
   if (!dev.configuration) await dev.selectConfiguration(1);
 
   usbEp = null;
-  let claimErr = null;
   for (const iface of dev.configuration.interfaces) {
     if (iface.claimed) {
+      // Already claimed — look for endpoint
       for (const alt of iface.alternates) {
         const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
         if (ep) { usbEp = ep.endpointNumber; return; }
@@ -721,11 +688,13 @@ async function openAndClaim(dev) {
         if (ep) { usbEp = ep.endpointNumber; return; }
       }
       await dev.releaseInterface(iface.interfaceNumber);
-    } catch (e) { claimErr = e; }
+    } catch(_) {}
   }
 
-  await dev.close().catch(() => {});
-  throw claimErr || new Error('No writable endpoint found on this USB device.');
+  if (usbEp === null) {
+    await dev.close().catch(()=>{});
+    throw new Error('No writable endpoint found on this USB device.');
+  }
 }
 
 // ── ESC/POS builder ───────────────────────────────────
@@ -741,7 +710,8 @@ async function buildESCPOS(v) {
   const uline = on     => push(0x1B, 0x2D, on?1:0);
   const size  = n      => push(0x1D, 0x21, n);         // hi-nibble=width, lo-nibble=height mult-1
   const init  = ()     => push(0x1B, 0x40);
-  const cut   = ()     => push(0x1D, 0x56, 0x01);      // partial auto-cut (printer feeds to cutter)
+  const feed  = n      => push(0x1B, 0x64, n);
+  const cut   = ()     => push(0x1D, 0x56, 0x01); // partial auto-cut (printer feeds to cutter)
 
   init();
   align(1); // center throughout
