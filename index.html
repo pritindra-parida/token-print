@@ -88,6 +88,11 @@
     .tk-block-label svg { width: 15px; height: 15px; flex-shrink: 0; }
     .tk-block-value { text-align: center; font-size: 1.5rem; font-weight: 900; line-height: 1.1; white-space: nowrap; }
 
+    /* Barcode (Code 128) — inline SVG so it prints without "Background graphics" */
+    .tk-barcode { text-align: center; }
+    .tk-barcode svg { display: block; margin: 0 auto; height: 7mm; }
+    .tk-barcode-text { font-family: 'Courier New', Courier, monospace; font-size: .7rem; letter-spacing: 1.5px; line-height: 1.2; margin-top: 1px; white-space: nowrap; }
+
     .tk-location { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .68rem; line-height: 1.4; }
     .tk-location svg { width: 16px; height: 16px; flex-shrink: 0; }
     .tk-location span { text-align: center; }
@@ -125,6 +130,12 @@
       <input id="f-num" type="text" maxlength="12" placeholder="Enter Family Code" autocomplete="off" spellcheck="false">
       <div class="field-hint">Exactly 12 characters</div>
       <div class="field-hint err" id="err-num">Must be exactly 12 characters</div>
+    </div>
+
+    <div class="field">
+      <label>Barcode Number <span class="req">*</span></label>
+      <input id="f-token" type="text" maxlength="16" placeholder="Enter Barcode Number" autocomplete="off" spellcheck="false">
+      <div class="field-hint">Printed as a barcode (up to 16 characters)</div>
     </div>
 
     <div class="field">
@@ -214,7 +225,10 @@
           </div>
         </div>
 
-        <div class="tk-sep">------</div>
+        <div class="tk-barcode">
+          <svg id="pv-barcode" shape-rendering="crispEdges" role="img" aria-label="Token number barcode"></svg>
+          <div class="tk-barcode-text" id="pv-token">000000000000</div>
+        </div>
 
         <div class="tk-location">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -233,11 +247,67 @@
 <script>
 "use strict";
 
-const F  = { num: f('f-num'), name: f('f-name'), type: f('f-type'), dt: f('f-dt'), seat: f('f-seat') };
-const PV = { num: f('pv-num'), name: f('pv-name'), type: f('pv-type'), dt: f('pv-dt'), seat: f('pv-seat') };
+const F  = { num: f('f-num'), token: f('f-token'), name: f('f-name'), type: f('f-type'), dt: f('f-dt'), seat: f('f-seat') };
+const PV = { num: f('pv-num'), token: f('pv-token'), name: f('pv-name'), type: f('pv-type'), dt: f('pv-dt'), seat: f('pv-seat') };
 const statusEl = f('status');
 
 function f(id) { return document.getElementById(id); }
+
+// ── Code 128 barcode ─────────────────────────────────────────────
+// Bar/space widths for symbols 0-105 (start A/B/C = 103-105) and the stop symbol (106).
+const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
+  '221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 ' +
+  '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 ' +
+  '212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 ' +
+  '231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 ' +
+  '231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 ' +
+  '314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+  '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 ' +
+  '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 ' +
+  '214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 ' +
+  '114131 311141 411131 211412 211214 211232 2331112').split(' ');
+
+// Returns the symbol values for `text` (Code C for even-length digits, else Code B), or null if not encodable.
+function code128Symbols(text) {
+  if (!text) return null;
+  let syms;
+  if (/^\d{2,}$/.test(text) && text.length % 2 === 0) {
+    syms = [105];
+    for (let i = 0; i < text.length; i += 2) syms.push(parseInt(text.substr(i, 2), 10));
+  } else {
+    syms = [104];
+    for (const ch of text) {
+      const c = ch.charCodeAt(0);
+      if (c < 32 || c > 126) return null;
+      syms.push(c - 32);
+    }
+  }
+  let sum = syms[0];
+  for (let i = 1; i < syms.length; i++) sum += i * syms[i];
+  syms.push(sum % 103, 106);
+  return syms;
+}
+
+function renderBarcode(text) {
+  const svg = f('pv-barcode');
+  const syms = code128Symbols(text);
+  if (!syms) { svg.innerHTML = ''; return; }
+  const QUIET = 10;                                   // quiet zone in modules, each side
+  const widths = syms.map(s => C128[s].split('').map(Number));
+  const modules = widths.reduce((t, w) => t + w.reduce((a, b) => a + b, 0), 0) + QUIET * 2;
+  // Module = 3, 2 or 1 printer dots (at 203 dpi, 0.125 mm per dot): the widest that fits, so bars print crisp.
+  const availMm = svg.parentElement.clientWidth * 25.4 / 96;
+  const mm = [0.375, 0.25, 0.125].find(m => modules * m <= availMm) || 0.125;
+  let x = QUIET, bars = '';
+  for (const w of widths) {
+    w.forEach((n, i) => { if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${n}" height="1"/>`; x += n; });
+  }
+  svg.setAttribute('viewBox', `0 0 ${modules} 1`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.style.width = (modules * mm) + 'mm';
+  svg.innerHTML = `<g fill="#000">${bars}</g>`;
+}
+
 
 (function init() {
   const now = new Date();
@@ -248,6 +318,7 @@ function f(id) { return document.getElementById(id); }
 })();
 
 F.num.addEventListener('input',  () => { F.num.value  = F.num.value.toUpperCase();  validateNum(); updatePreview(); });
+F.token.addEventListener('input', updatePreview);
 F.name.addEventListener('input', () => { F.name.value = F.name.value.toUpperCase(); updatePreview(); });
 F.type.addEventListener('input', () => { F.type.value = F.type.value.toUpperCase(); updatePreview(); });
 F.seat.addEventListener('input', () => { F.seat.value = F.seat.value.toUpperCase(); updatePreview(); });
@@ -256,6 +327,9 @@ F.dt.addEventListener('input', updatePreview);
 function updatePreview() {
   PV.num.textContent  = F.num.value  || '000000000000';
   PV.name.textContent = F.name.value || 'YOUR FULL NAME';
+  const tok = F.token.value || '000000000000';
+  PV.token.textContent = tok;
+  renderBarcode(tok);
   PV.type.textContent = F.type.value ? `(${F.type.value})` : '(TYPE)';
   PV.dt.textContent   = fmtDT(F.dt.value) || '-- --, --:-- --';
   PV.seat.textContent = F.seat.value || '--';
@@ -304,6 +378,8 @@ function showStatus(msg, type) {
 function validate() {
   const checks = [
     [F.num.value.length === 12, F.num,  'Token number must be exactly 12 characters.'],
+    [F.token.value.trim(),      F.token, 'Barcode number is required.'],
+    [code128Symbols(F.token.value), F.token, 'Barcode number has a character that cannot be printed as a barcode.'],
     [F.name.value.trim(),       F.name, 'Name is required.'],
     [F.type.value.trim(),       F.type, 'Type is required.'],
     [F.dt.value,                F.dt,   'Date and time is required.'],
